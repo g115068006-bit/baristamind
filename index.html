@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BaristaMind 智慧咖啡調飲師系統｜風味共創人機互動原型</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            oat: {
+              50: '#FCF9F4',
+              100: '#F7F1E5',
+              200: '#EDE2CE',
+              300: '#DFCEB2',
+            },
+            espresso: {
+              700: '#633D3A',
+              800: '#4A2C2A',
+              900: '#321C1A',
+            },
+            caramel: {
+              400: '#E89B4C',
+              500: '#D9822B',
+              600: '#B8681B',
+            },
+            sage: {
+              500: '#6B8E78',
+              600: '#53735F',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F7F1E5;
+      color: #321C1A;
+      background-image: radial-gradient(#DFCEB2 0.75px, transparent 0.75px);
+      background-size: 20px 20px;
+    }
+
+    /* Custom Range Slider Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #EDE2CE;
+      border-radius: 999px;
+      outline: none;
+      border: 1px solid #DFCEB2;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #D9822B;
+      border: 3px solid #FCF9F4;
+      box-shadow: 0 2px 6px rgba(74, 44, 42, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #B8681B;
+    }
+
+    /* Voice Wave Animation */
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .voice-bar {
+      animation: wavePulse 0.8s ease-in-out infinite;
+    }
+    .voice-bar:nth-child(2) { animation-delay: 0.15s; }
+    .voice-bar:nth-child(3) { animation-delay: 0.3s; }
+    .voice-bar:nth-child(4) { animation-delay: 0.45s; }
+    .voice-bar:nth-child(5) { animation-delay: 0.2s; }
+
+    /* Coffee Machine Ring Glow */
+    @keyframes ringBreath {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(217, 130, 43, 0.45)); }
+      50% { filter: drop-shadow(0 0 16px rgba(217, 130, 43, 0.9)); }
+    }
+    .ring-active {
+      animation: ringBreath 1.6s ease-in-out infinite;
+    }
+
+    /* Smooth Card Entrance */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-caramel-500 selection:text-white">
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-oat-50/95 backdrop-blur-md border-b-2 border-espresso-800/15 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand & Team Info -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-espresso-800 text-oat-50 flex items-center justify-center shadow-md border-2 border-caramel-500 shrink-0">
+            <!-- Coffee Bean + Spark Icon SVG -->
+            <svg class="w-6 h-6 text-caramel-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-4.5 0-8 3.8-8 8.5S7.5 20 12 20s8-3.8 8-8.5S16.5 3 12 3z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-1.8 3.2-1.8 6.8 0 8.5s1.8 5.3 0 8.5"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 4l.8 1.6L20.4 6.4l-1.6.8L18 8.8l-.8-1.6-1.6-.8 1.6-.8L18 4z" fill="currentColor"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-bold text-espresso-900 tracking-tight">BaristaMind 智慧咖啡調飲師系統</h1>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-caramel-500/15 text-caramel-600 border border-caramel-500/30">
+                風味共創原型 v2.1
+              </span>
+            </div>
+            <p class="text-xs text-espresso-700 mt-0.5">
+              第 21 組｜中興大學 7115068006 林箕優｜從「單向按鍵沖煮」走向「風味共創」
+            </p>
+          </div>
+        </div>
+
+        <!-- Mobile Info Button -->
+        <button onclick="toggleModal(true)" class="lg:hidden p-2.5 rounded-xl bg-oat-200 hover:bg-oat-300 text-espresso-800 transition" title="系統說明與提案對照">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Mode Switcher & System Guide Button -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="bg-oat-200/90 p-1 rounded-2xl border border-espresso-800/15 flex items-center w-full sm:w-auto">
+          <button id="btn-mode-hardware" onclick="setSystemMode('hardware')"
+            class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-espresso-800 text-oat-50 shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            硬體連動模式 (Wi-Fi/BLE)
+          </button>
+          <button id="btn-mode-pourover" onclick="setSystemMode('pourover')"
+            class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-espresso-700 hover:text-espresso-900 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+            </svg>
+            無硬體模式 (手沖引導)
+          </button>
+        </div>
+
+        <button onclick="toggleModal(true)" class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-oat-50 hover:bg-oat-200 text-espresso-800 border border-espresso-800/20 text-xs font-bold transition shadow-sm">
+          <svg class="w-4 h-4 text-caramel-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          系統架構與提案對照
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Architecture Progress Stepper Banner -->
+  <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-5">
+    <div class="bg-oat-50/90 border border-espresso-800/15 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 font-bold text-espresso-800">
+        <span class="px-2 py-0.5 rounded-md bg-espresso-800 text-oat-50">CO-CREATION FLOW</span>
+        <span>四階段風味共創迴圈：</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-4 text-espresso-700 font-medium">
+        <span id="nav-step-1" class="flex items-center gap-1.5 font-bold text-caramel-600">
+          <span class="w-5 h-5 rounded-full bg-caramel-500 text-white flex items-center justify-center text-[11px]">1</span>
+          Human 情境輸入
+        </span>
+        <span class="text-espresso-800/30">→</span>
+        <span id="nav-step-2" class="flex items-center gap-1.5">
+          <span class="w-5 h-5 rounded-full bg-oat-200 text-espresso-800 flex items-center justify-center text-[11px] font-bold">2</span>
+          AI 風味轉譯提案
+        </span>
+        <span class="text-espresso-800/30">→</span>
+        <span id="nav-step-3" class="flex items-center gap-1.5">
+          <span class="w-5 h-5 rounded-full bg-oat-200 text-espresso-800 flex items-center justify-center text-[11px] font-bold">3</span>
+          Interaction 協同微調與落地
+        </span>
+        <span class="text-espresso-800/30">→</span>
+        <span id="nav-step-4" class="flex items-center gap-1.5">
+          <span class="w-5 h-5 rounded-full bg-oat-200 text-espresso-800 flex items-center justify-center text-[11px] font-bold">4</span>
+          味蕾學習回饋
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-8 flex-1">
+
+    <!-- ==================== STEP 1: CONTEXT INPUT ==================== -->
+    <section id="section-step-1" class="bg-oat-50 rounded-3xl border-2 border-espresso-800/15 shadow-md p-5 sm:p-7 transition-all">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-espresso-800/10">
+        <div>
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-caramel-600 mb-1">
+            <span>STEP 01｜HUMAN NATURAL LANGUAGE & CONTEXT</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-espresso-900">告訴 BaristaMind 你現在的狀態與想喝的感覺</h2>
+        </div>
+        <div class="text-xs text-espresso-700 bg-oat-100 px-3 py-1.5 rounded-xl border border-espresso-800/10">
+          不需懂產區與烘焙度，用白話描述即可
+        </div>
+      </div>
+
+      <!-- Quick Context Tags -->
+      <div class="mt-5">
+        <label class="block text-xs font-bold text-espresso-700 mb-2.5">快速生理與時間情境標籤（點擊帶入）：</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <button onclick="selectPresetContext('focus')" id="tag-focus"
+            class="context-tag group text-left p-3.5 rounded-2xl border-2 border-caramel-500 bg-caramel-500/10 transition-all hover:shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-sm text-espresso-900">🔥 需要專注</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-espresso-800 text-oat-50">熬夜趕報告</span>
+            </div>
+            <p class="text-xs text-espresso-700">高專注力需求、希望醇厚提神但不刮胃</p>
+          </button>
+
+          <button onclick="selectPresetContext('relax')" id="tag-relax"
+            class="context-tag group text-left p-3.5 rounded-2xl border-2 border-espresso-800/10 bg-oat-100/70 hover:border-caramel-400 transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-sm text-espresso-900">🧣 放鬆療癒</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-oat-200 text-espresso-800">壓力大需溫暖</span>
+            </div>
+            <p class="text-xs text-espresso-700">追求甜感、滑順奶香與焦糖堅果香氣</p>
+          </button>
+
+          <button onclick="selectPresetContext('decaf')" id="tag-decaf"
+            class="context-tag group text-left p-3.5 rounded-2xl border-2 border-espresso-800/10 bg-oat-100/70 hover:border-caramel-400 transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-sm text-espresso-900">🌙 低咖啡因</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-oat-200 text-espresso-800">午後怕失眠</span>
+            </div>
+            <p class="text-xs text-espresso-700">下午 4 點後想享受儀式感又不影響睡眠</p>
+          </button>
+
+          <button onclick="selectPresetContext('refresh')" id="tag-refresh"
+            class="context-tag group text-left p-3.5 rounded-2xl border-2 border-espresso-800/10 bg-oat-100/70 hover:border-caramel-400 transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-sm text-espresso-900">🌿 清爽提神</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-oat-200 text-espresso-800">早晨剛醒</span>
+            </div>
+            <p class="text-xs text-espresso-700">喜歡明亮果酸、花香調性與乾淨尾韻</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Natural Language Input & Voice Simulation -->
+      <div class="mt-5">
+        <label for="context-input" class="block text-xs font-bold text-espresso-700 mb-2">自然語言自由描述（可自行修改或使用模擬語音輸入）：</label>
+        <div class="flex flex-col md:flex-row gap-3">
+          <div class="relative flex-1">
+            <input id="context-input" type="text"
+              value="今晚要趕期末報告，想要濃郁提神、帶點可可堅果香氣，但不要太苦澀的拿鐵。"
+              placeholder="例如：下午有點累想喝清爽一點的冰咖啡，不要太酸..."
+              class="w-full pl-4 pr-36 py-3.5 rounded-2xl bg-white border-2 border-espresso-800/20 focus:border-caramel-500 focus:outline-none text-sm sm:text-base text-espresso-900 shadow-inner" />
+
+            <!-- Simulated Voice Input Button -->
+            <button id="btn-voice" onclick="simulateVoiceInput()" type="button"
+              class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-oat-100 hover:bg-oat-200 text-espresso-800 border border-espresso-800/15 text-xs font-bold transition">
+              <svg id="mic-icon" class="w-4 h-4 text-caramel-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+              </svg>
+              <span id="voice-label">模擬語音</span>
+              <div id="voice-waves" class="hidden items-end gap-0.5 h-3.5 ml-1">
+                <span class="voice-bar w-0.5 h-full bg-caramel-500 rounded-full"></span>
+                <span class="voice-bar w-0.5 h-full bg-caramel-500 rounded-full"></span>
+                <span class="voice-bar w-0.5 h-full bg-caramel-500 rounded-full"></span>
+                <span class="voice-bar w-0.5 h-full bg-caramel-500 rounded-full"></span>
+              </div>
+            </button>
+          </div>
+
+          <button onclick="analyzeIntent()"
+            class="px-6 py-3.5 rounded-2xl bg-espresso-800 hover:bg-espresso-900 text-oat-50 font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+            <svg class="w-5 h-5 text-caramel-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            AI 解析風味意圖
+          </button>
+        </div>
+      </div>
+
+      <!-- AI Intent Analysis Output Pill Bar -->
+      <div id="intent-result-bar" class="mt-5 p-4 rounded-2xl bg-oat-100 border border-caramel-500/30 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-caramel-500 text-white flex items-center justify-center font-bold text-xs shrink-0">
+            AI 轉譯
+          </div>
+          <div>
+            <div class="text-xs font-bold text-espresso-700">已解析使用者語意與生理參數需求：</div>
+            <p id="intent-summary-text" class="text-sm font-bold text-espresso-900 mt-0.5">
+              目標狀態【高專注續航】｜風味偏好：中深焙堅果可可調、低尖銳苦澀、綿密乳脂包覆感
+            </p>
+          </div>
+        </div>
+        <div id="intent-tags" class="flex flex-wrap gap-1.5 shrink-0">
+          <span class="px-2.5 py-1 rounded-lg bg-white border border-espresso-800/15 text-xs font-semibold text-espresso-800">咖啡因：中高 (135mg)</span>
+          <span class="px-2.5 py-1 rounded-lg bg-white border border-espresso-800/15 text-xs font-semibold text-sage-600">建議水溫：91°C 抑苦</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: AI PROPOSALS COMPARISON ==================== -->
+    <section id="section-step-2" class="bg-oat-50 rounded-3xl border-2 border-espresso-800/15 shadow-md p-5 sm:p-7 animate-enter">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-espresso-800/10">
+        <div>
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-caramel-600 mb-1">
+            <span>STEP 02｜AI FLAVOR TRANSLATION & DUAL PROPOSALS</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-espresso-900">AI 為您轉譯的 2 款專屬風味提案</h2>
+        </div>
+        <span class="text-xs font-semibold text-sage-600 bg-sage-500/10 border border-sage-500/30 px-3 py-1.5 rounded-xl">
+          依據個人味蕾學習權重動態排序
+        </span>
+      </div>
+
+      <!-- Two Proposal Cards Grid -->
+      <div id="proposals-grid" class="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Populated dynamically by JavaScript -->
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: CO-CREATION & DUAL INTERFACE ==================== -->
+    <section id="section-step-3" class="bg-oat-50 rounded-3xl border-2 border-espresso-800/15 shadow-md p-5 sm:p-7 animate-enter">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-espresso-800/10">
+        <div>
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-caramel-600 mb-1">
+            <span>STEP 03｜INTERACTION & DUAL INTERFACE EXECUTION</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-espresso-900">
+            協同微調與參數落地：<span id="active-drink-title" class="text-caramel-600">Arpeggio 焦糖可可拿鐵</span>
+          </h2>
+        </div>
+        <div class="text-xs font-bold text-espresso-800 bg-oat-200 px-3 py-1.5 rounded-xl">
+          拖曳左側滑桿 → 即時換算物理萃取數據
+        </div>
+      </div>
+
+      <div class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- LEFT COLUMN: Mobile App Flavor Card + Real-time Physics Dashboard (6 cols) -->
+        <div class="lg:col-span-6 flex flex-col justify-between bg-oat-100/90 rounded-3xl border-2 border-espresso-800/15 p-5 shadow-inner">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-caramel-500"></span>
+                <h3 class="font-bold text-base text-espresso-900">手機 App 風味卡片（協同微調）</h3>
+              </div>
+              <button onclick="resetSlidersToProposal()" class="text-xs font-semibold text-espresso-700 hover:text-caramel-600 underline">
+                還原 AI 建議值
+              </button>
+            </div>
+
+            <!-- Interactive Sliders -->
+            <div class="space-y-5 bg-white p-4 sm:p-5 rounded-2xl border border-espresso-800/10 shadow-sm">
+              <!-- Slider 1: Acid / Bitter Balance -->
+              <div>
+                <div class="flex justify-between items-center text-xs font-bold mb-1.5">
+                  <span class="text-sage-600">🍋 明亮果酸</span>
+                  <span id="label-balance" class="px-2.5 py-0.5 rounded-full bg-oat-100 text-espresso-900 border border-espresso-800/15">均衡微甘 (40%)</span>
+                  <span class="text-espresso-800">🍫 焦糖苦韻</span>
+                </div>
+                <input id="slider-balance" type="range" min="10" max="90" value="40" oninput="updateBrewParameters()" />
+              </div>
+
+              <!-- Slider 2: Body & Milk Foam -->
+              <div>
+                <div class="flex justify-between items-center text-xs font-bold mb-1.5">
+                  <span class="text-espresso-700">💧 清爽水感</span>
+                  <span id="label-body" class="px-2.5 py-0.5 rounded-full bg-oat-100 text-espresso-900 border border-espresso-800/15">絲絨醇厚 (75%)</span>
+                  <span class="text-caramel-600">🥛 綿密奶香</span>
+                </div>
+                <input id="slider-body" type="range" min="10" max="100" value="75" oninput="updateBrewParameters()" />
+              </div>
+
+              <!-- Slider 3: Temperature Preference -->
+              <div>
+                <div class="flex justify-between items-center text-xs font-bold mb-1.5">
+                  <span class="text-sky-700">🧊 冰涼爽口</span>
+                  <span id="label-temp-pref" class="px-2.5 py-0.5 rounded-full bg-oat-100 text-espresso-900 border border-espresso-800/15">溫熱暖胃 (70%)</span>
+                  <span class="text-rose-700">♨️ 滾燙熱飲</span>
+                </div>
+                <input id="slider-temp" type="range" min="0" max="100" value="70" oninput="updateBrewParameters()" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Real-Time Physical Parameter Dashboard -->
+          <div class="mt-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-espresso-800 uppercase tracking-wider">⚡ 系統轉譯物理萃取參數（即時連動）</span>
+              <span class="text-[11px] text-sage-600 font-bold">JSON 指令就緒</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="bg-espresso-800 text-oat-50 p-3 rounded-2xl text-center shadow-sm">
+                <div class="text-[11px] text-oat-300">萃取水溫</div>
+                <div id="param-temp" class="text-lg sm:text-xl font-bold text-caramel-400 mt-0.5">91.0°C</div>
+                <div id="param-temp-note" class="text-[10px] text-oat-200 mt-0.5">抑制單寧苦澀</div>
+              </div>
+              <div class="bg-espresso-800 text-oat-50 p-3 rounded-2xl text-center shadow-sm">
+                <div class="text-[11px] text-oat-300">黃金粉水比</div>
+                <div id="param-ratio" class="text-lg sm:text-xl font-bold text-caramel-400 mt-0.5">1 : 14.5</div>
+                <div class="text-[10px] text-oat-200 mt-0.5">高醇度萃取</div>
+              </div>
+              <div class="bg-espresso-800 text-oat-50 p-3 rounded-2xl text-center shadow-sm">
+                <div class="text-[11px] text-oat-300">濃縮出水量</div>
+                <div id="param-yield" class="text-lg sm:text-xl font-bold text-caramel-400 mt-0.5">42 ml</div>
+                <div id="param-drink-type" class="text-[10px] text-oat-200 mt-0.5">+ 180ml 熱鮮奶</div>
+              </div>
+              <div class="bg-espresso-800 text-oat-50 p-3 rounded-2xl text-center shadow-sm">
+                <div class="text-[11px] text-oat-300">奶泡綿密度</div>
+                <div id="param-foam" class="text-lg sm:text-xl font-bold text-caramel-400 mt-0.5">75 %</div>
+                <div id="param-foam-note" class="text-[10px] text-oat-200 mt-0.5">微米絲絨奶泡</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Dual Execution Interface (Hardware Ring vs Pour-Over Guide) (6 cols) -->
+        <div class="lg:col-span-6 flex flex-col">
+          <!-- MODE A: HARDWARE LINKED MODE (Smart Coffee Machine Touch Ring) -->
+          <div id="panel-hardware" class="flex-1 bg-espresso-900 text-oat-50 rounded-3xl border-2 border-espresso-800 p-5 sm:p-6 shadow-lg flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[11px] font-bold tracking-widest text-caramel-400 uppercase">INTERFACE A｜SMART MACHINE RING</span>
+                <h3 class="text-base sm:text-lg font-bold text-white mt-0.5">咖啡機端極簡觸控狀態環</h3>
+              </div>
+              <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                NULO-X1 已連線
+              </span>
+            </div>
+
+            <!-- Interactive SVG Touch Ring -->
+            <div class="my-5 flex flex-col items-center justify-center relative">
+              <div class="relative w-52 h-52 sm:w-56 sm:h-56 flex items-center justify-center">
+                <svg id="machine-ring-svg" class="w-full h-full -rotate-90 transform" viewBox="0 0 200 200">
+                  <!-- Outer metallic bezel -->
+                  <circle cx="100" cy="100" r="88" fill="none" stroke="#4A2C2A" stroke-width="14" />
+                  <!-- Background track -->
+                  <circle cx="100" cy="100" r="74" fill="none" stroke="#3B2220" stroke-width="10" />
+                  <!-- Dynamic Progress Ring -->
+                  <circle id="ring-progress-circle" cx="100" cy="100" r="74" fill="none"
+                    stroke="#D9822B" stroke-width="10" stroke-linecap="round"
+                    stroke-dasharray="465" stroke-dashoffset="465"
+                    class="transition-all duration-300" />
+                </svg>
+
+                <!-- Center OLED Display -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+                  <span id="ring-stage-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-oat-50/10 text-caramel-400 mb-1">
+                    STANDBY 待命
+                  </span>
+                  <div id="ring-percent" class="text-3xl font-bold text-white tracking-tight">READY</div>
+                  <p id="ring-status-desc" class="text-xs text-oat-300 mt-1 leading-snug">
+                    參數已同步，點擊下方一鍵出杯
+                  </p>
+                </div>
+              </div>
+
+              <!-- Stage Indicator Pills -->
+              <div class="grid grid-cols-4 gap-1.5 w-full mt-4 text-center text-[11px]">
+                <div id="stage-pill-1" class="py-1.5 px-1 rounded-lg bg-white/5 text-oat-300 border border-white/10">1. 預熱控溫</div>
+                <div id="stage-pill-2" class="py-1.5 px-1 rounded-lg bg-white/5 text-oat-300 border border-white/10">2. 預浸悶蒸</div>
+                <div id="stage-pill-3" class="py-1.5 px-1 rounded-lg bg-white/5 text-oat-300 border border-white/10">3. 變壓萃取</div>
+                <div id="stage-pill-4" class="py-1.5 px-1 rounded-lg bg-white/5 text-oat-300 border border-white/10">4. 奶泡融合</div>
+              </div>
+            </div>
+
+            <!-- Action Button -->
+            <button id="btn-start-brew" onclick="startHardwareBrewing()"
+              class="w-full py-3.5 px-5 rounded-2xl bg-caramel-500 hover:bg-caramel-400 text-espresso-900 font-bold text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              確認提案，一鍵啟動自動出杯
+            </button>
+          </div>
+
+          <!-- MODE B: NO-HARDWARE MODE (Pour-Over Brewing Guide & Calculator) -->
+          <div id="panel-pourover" class="hidden flex-1 bg-white rounded-3xl border-2 border-sage-500/40 p-5 sm:p-6 shadow-md flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between pb-3 border-b border-espresso-800/10">
+                <div>
+                  <span class="text-[11px] font-bold tracking-widest text-sage-600 uppercase">INTERFACE B｜HAND-BREW GUIDE</span>
+                  <h3 class="text-base sm:text-lg font-bold text-espresso-900 mt-0.5">無硬體模式：居家手沖教學與粉水比計算</h3>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-sage-500/15 text-sage-600">V60 濾杯引導</span>
+              </div>
+
+              <!-- Target Volume Selector -->
+              <div class="mt-4 bg-oat-100 p-3.5 rounded-2xl border border-espresso-800/10">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-espresso-800">選擇目標沖煮總水量：</span>
+                  <div class="flex gap-1.5">
+                    <button onclick="setPourOverVolume(225)" class="vol-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-espresso-800 text-white">225 ml (1人)</button>
+                    <button onclick="setPourOverVolume(300)" class="vol-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-espresso-800 border border-espresso-800/15">300 ml</button>
+                    <button onclick="setPourOverVolume(450)" class="vol-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-espresso-800 border border-espresso-800/15">450 ml (2人)</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center mt-2">
+                  <div class="bg-white p-2 rounded-xl border border-espresso-800/10">
+                    <div class="text-[11px] text-espresso-700">所需咖啡粉</div>
+                    <div id="po-beans" class="text-base font-bold text-espresso-900">15.5 g</div>
+                  </div>
+                  <div class="bg-white p-2 rounded-xl border border-espresso-800/10">
+                    <div class="text-[11px] text-espresso-700">建議手沖水溫</div>
+                    <div id="po-temp" class="text-base font-bold text-caramel-600">91.0°C</div>
+                  </div>
+                  <div class="bg-white p-2 rounded-xl border border-espresso-800/10">
+                    <div class="text-[11px] text-espresso-700">研磨粗細度</div>
+                    <div class="text-base font-bold text-sage-600">中細研磨</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3-Stage Pour-Over Timer -->
+              <div class="mt-4 bg-oat-50 p-4 rounded-2xl border border-espresso-800/15">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-espresso-800">三段式手沖計時引導器（示範加速版 15 秒完成）</span>
+                  <span id="po-timer-display" class="font-mono text-lg font-bold text-caramel-600">00:00</span>
+                </div>
+                <div class="space-y-1.5 text-xs">
+                  <div id="po-step-1" class="p-2 rounded-xl bg-white border border-espresso-800/10 flex justify-between">
+                    <span><strong>第一段｜悶蒸喚醒 (0~5s)：</strong>中心注入 30ml 熱水浸濕粉層</span>
+                    <span class="text-espresso-700 font-mono">目標 30ml</span>
+                  </div>
+                  <div id="po-step-2" class="p-2 rounded-xl bg-white border border-espresso-800/10 flex justify-between">
+                    <span><strong>第二段｜主體萃取 (5~10s)：</strong>畫圓穩定注水帶出甜感</span>
+                    <span id="po-target-2" class="text-espresso-700 font-mono">目標 140ml</span>
+                  </div>
+                  <div id="po-step-3" class="p-2 rounded-xl bg-white border border-espresso-800/10 flex justify-between">
+                    <span><strong>第三段｜尾韻調整 (10~15s)：</strong>中心大水柱補足總水量</span>
+                    <span id="po-target-3" class="text-espresso-700 font-mono">目標 225ml</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button id="btn-start-pourover" onclick="startPourOverTimer()"
+              class="mt-4 w-full py-3.5 px-5 rounded-2xl bg-sage-600 hover:bg-sage-500 text-white font-bold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              開始手沖計時引導（完成後解鎖味蕾回饋）
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: TASTE LEARNING FEEDBACK ==================== -->
+    <section id="section-step-4" class="bg-oat-50 rounded-3xl border-2 border-espresso-800/15 shadow-md p-5 sm:p-7 transition-all">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-espresso-800/10">
+        <div>
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-caramel-600 mb-1">
+            <span>STEP 04｜TASTE LOOP & PERSONALIZED LEARNING</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-espresso-900">味蕾學習回饋：喝完這杯感覺如何？</h2>
+        </div>
+        <div id="feedback-lock-badge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-oat-200 text-espresso-700">
+          <span>🔒 請先在步驟 3 完成一次出杯或手沖計時</span>
+        </div>
+      </div>
+
+      <div class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- Left: Feedback Buttons (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <p class="text-sm text-espresso-800 leading-relaxed">
+            傳統咖啡機不會記住你的口味。在 <strong>BaristaMind</strong> 中，每次品飲後的直覺回饋都會即時修正 AI 的萃取演算法權重，讓下一杯更貼近你的味蕾：
+          </p>
+
+          <div id="feedback-buttons-wrapper" class="grid grid-cols-1 sm:grid-cols-3 gap-3 opacity-60 pointer-events-none transition-all duration-300">
+            <button onclick="submitTasteFeedback('sour')"
+              class="p-4 rounded-2xl bg-white hover:bg-amber-50 border-2 border-espresso-800/15 hover:border-caramel-500 text-left transition shadow-sm group cursor-pointer">
+              <div class="text-2xl mb-1">🍋</div>
+              <div class="font-bold text-sm text-espresso-900 group-hover:text-caramel-600">太酸了</div>
+              <p class="text-xs text-espresso-700 mt-1">下次自動提高水溫 +1.5°C 並降低酸度權重</p>
+            </button>
+
+            <button onclick="submitTasteFeedback('perfect')"
+              class="p-4 rounded-2xl bg-white hover:bg-emerald-50 border-2 border-espresso-800/15 hover:border-sage-500 text-left transition shadow-sm group cursor-pointer">
+              <div class="text-2xl mb-1">✨</div>
+              <div class="font-bold text-sm text-espresso-900 group-hover:text-sage-600">剛剛好！</div>
+              <p class="text-xs text-espresso-700 mt-1">鎖定此組黃金參數為個人偏好基準點</p>
+            </button>
+
+            <button onclick="submitTasteFeedback('bitter')"
+              class="p-4 rounded-2xl bg-white hover:bg-stone-100 border-2 border-espresso-800/15 hover:border-espresso-800 text-left transition shadow-sm group cursor-pointer">
+              <div class="text-2xl mb-1">🍫</div>
+              <div class="font-bold text-sm text-espresso-900 group-hover:text-espresso-800">太苦了</div>
+              <p class="text-xs text-espresso-700 mt-1">下次降低萃取率與水溫 -1.5°C，增加奶香比例</p>
+            </button>
+          </div>
+
+          <!-- Learning Log Message -->
+          <div id="learning-log-box" class="p-3.5 rounded-2xl bg-oat-100 border border-espresso-800/10 text-xs text-espresso-800 flex items-center gap-2.5">
+            <span class="text-base">🧠</span>
+            <span id="learning-log-text">尚未收到本次品飲回饋。完成出杯後點擊上方按鈕，觀察右側「AI 懂你指數」的即時變化！</span>
+          </div>
+        </div>
+
+        <!-- Right: Personal Flavor Profile Learning Chart (5 cols) -->
+        <div class="lg:col-span-5 bg-espresso-900 text-oat-50 rounded-3xl p-5 shadow-md border border-espresso-800">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-sm sm:text-base text-white">個人風味偏好學習圖譜</h3>
+              <p class="text-[11px] text-oat-300">累積回饋次數：<span id="feedback-count" class="font-bold text-caramel-400">1</span> 次</p>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] text-oat-300">AI 懂你指數</div>
+              <div id="ai-understanding-score" class="text-2xl font-bold text-caramel-400">78%</div>
+            </div>
+          </div>
+
+          <div class="space-y-3.5 text-xs">
+            <!-- Metric 1 -->
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-oat-200">果酸接受度 (Acidity Tolerance)</span>
+                <span id="stat-acid-val" class="font-bold text-caramel-400">42%</span>
+              </div>
+              <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden">
+                <div id="stat-acid-bar" class="h-full bg-sage-500 rounded-full transition-all duration-500" style="width: 42%"></div>
+              </div>
+            </div>
+
+            <!-- Metric 2 -->
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-oat-200">苦韻與烘焙偏好 (Roast & Bitter)</span>
+                <span id="stat-bitter-val" class="font-bold text-caramel-400">58%</span>
+              </div>
+              <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden">
+                <div id="stat-bitter-bar" class="h-full bg-caramel-500 rounded-full transition-all duration-500" style="width: 58%"></div>
+              </div>
+            </div>
+
+            <!-- Metric 3 -->
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-oat-200">醇厚與乳脂需求 (Body & Creaminess)</span>
+                <span id="stat-body-val" class="font-bold text-caramel-400">75%</span>
+              </div>
+              <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden">
+                <div id="stat-body-bar" class="h-full bg-amber-300 rounded-full transition-all duration-500" style="width: 75%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-espresso-700 border-t border-espresso-800/10 mt-6">
+    <p class="font-bold text-espresso-800">BaristaMind 智慧咖啡調飲師系統｜期末專題作品執行檔</p>
+    <p class="mt-1">第 21 組｜中興大學 7115068006 林箕優｜以現有前端與 LLM 語意轉譯架構打造有溫度的智慧飲食人機互動</p>
+  </footer>
+
+  <!-- System Architecture & Proposal Comparison Modal -->
+  <div id="info-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-900/60 backdrop-blur-sm p-4">
+    <div class="bg-oat-50 rounded-3xl border-2 border-espresso-800 max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-espresso-800/15">
+        <h3 class="text-lg font-bold text-espresso-900">BaristaMind 系統架構與提案設計對照</h3>
+        <button onclick="toggleModal(false)" class="p-1.5 rounded-xl bg-oat-200 hover:bg-oat-300 text-espresso-900">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="mt-4 space-y-4 text-sm text-espresso-800">
+        <div class="p-3.5 rounded-2xl bg-oat-100 border border-espresso-800/10">
+          <div class="font-bold text-espresso-900 mb-1">1. 解決痛點（THE GAP）</div>
+          <p class="text-xs leading-relaxed">傳統咖啡機僅提供單向固定按鍵，且產區、處理法資訊過載。本系統透過「理解，再沖煮」的自然語言互動，回應熬夜趕報告、午後怕失眠等真實生活情境。</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-oat-100 border border-espresso-800/10">
+          <div class="font-bold text-espresso-900 mb-1">2. 四要素人機共創架構（SYSTEM ARCHITECTURE）</div>
+          <ul class="text-xs space-y-1 list-disc list-inside">
+            <li><strong>Human：</strong>提供白話自然語言感受與時間/生理狀態。</li>
+            <li><strong>AI：</strong>語意解析並轉譯為兩款具體咖啡風味提案與物理參數。</li>
+            <li><strong>Interaction：</strong>透過酸苦滑桿協同微調，並在飲用後以星等／口感回饋修正權重。</li>
+            <li><strong>Interface：</strong>支援「硬體連動（咖啡機觸控狀態環）」與「無硬體（居家手沖引導）」雙模式落地。</li>
+          </ul>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-oat-100 border border-espresso-800/10">
+          <div class="font-bold text-espresso-900 mb-1">3. Demo 錄影操作建議</div>
+          <p class="text-xs leading-relaxed">建議依序展示：① 點擊「模擬語音」或情境標籤 → ② 比較兩款 AI 提案 → ③ 拖曳酸苦/奶香滑桿觀察水溫與粉水比即時連動 → ④ 切換「硬體連動模式」與「無硬體模式」並啟動出杯 → ⑤ 點擊「太苦了 / 剛剛好」展示 AI 懂你指數提升。</p>
+        </div>
+      </div>
+      <div class="mt-5 text-right">
+        <button onclick="toggleModal(false)" class="px-5 py-2.5 rounded-xl bg-espresso-800 text-oat-50 text-xs font-bold">
+          我知道了，開始體驗系統
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // 1. Structured Coffee Knowledge Base (Maps Human Context -> 2 Tailored Proposals)
+    const CONTEXT_DATABASE = {
+      focus: {
+        inputText: "今晚要趕期末報告，想要濃郁提神、帶點可可堅果香氣，但不要太苦澀的拿鐵。",
+        summary: "目標狀態【高專注續航】｜風味偏好：中深焙堅果可可調、低尖銳苦澀、綿密乳脂包覆感",
+        tags: ["咖啡因：中高 (135mg)", "建議水溫：91°C 抑苦"],
+        proposals: [
+          {
+            id: "arpeggio",
+            badge: "AI 首選推薦｜濃郁絲絨",
+            name: "Arpeggio 焦糖可可拿鐵",
+            english: "Velvet Cocoa & Caramel Latte",
+            beans: "巴西喜拉朵 × 哥倫比亞水洗（中深焙）",
+            caffeine: "135 mg（高效續航）",
+            acidity: 2,
+            bitterness: 3,
+            body: 5,
+            reason: "以 91°C 精準萃取避開焦苦單寧，搭配 75% 微米綿密熱奶泡，提供溫潤可可香氣與穩定提神效果，最適合深夜趕報告。",
+            defaults: { balance: 40, body: 75, temp: 70, isMilk: true }
+          },
+          {
+            id: "yirga-ice",
+            badge: "清爽替代｜明亮醒腦",
+            name: "耶加雪菲蜂蜜冰美式",
+            english: "Yirgacheffe Honey Iced Americano",
+            beans: "衣索比亞日曬耶加雪菲（淺中焙）",
+            caffeine: "120 mg（清爽醒腦）",
+            acidity: 4,
+            bitterness: 1,
+            body: 2,
+            reason: "若擔心熱牛奶讓人想睡，這款以茉莉花香與天然蜂蜜甜感喚醒感官，尾韻乾淨無負擔。",
+            defaults: { balance: 25, body: 30, temp: 15, isMilk: false }
+          }
+        ]
+      },
+      relax: {
+        inputText: "今天報告被退件壓力好大，想喝一杯暖暖的、甜甜的，像被擁抱一樣療癒的咖啡。",
+        summary: "目標狀態【情緒舒緩療癒】｜風味偏好：高甜感焦糖香草韻、極低酸澀、溫熱滑順口感",
+        tags: ["咖啡因：中低 (85mg)", "建議水溫：89.5°C 柔順"],
+        proposals: [
+          {
+            id: "vanilla-oat",
+            badge: "AI 首選推薦｜暖心療癒",
+            name: "烤榛果燕麥奶布蕾拿鐵",
+            english: "Toasted Hazelnut Oat Brulee Latte",
+            beans: "瓜地馬拉薇薇特南果（中焙）",
+            caffeine: "85 mg（溫和不心悸）",
+            acidity: 1,
+            bitterness: 2,
+            body: 5,
+            reason: "降低萃取溫度至 89.5°C 放大堅果與焦糖甜感，融合燕麥奶天然穀物香氣，帶來高度心理安撫感。",
+            defaults: { balance: 35, body: 85, temp: 75, isMilk: true }
+          },
+          {
+            id: "cinnamon-mocha",
+            badge: "香料暖胃｜微甜可可",
+            name: "肉桂黑糖暖心摩卡",
+            english: "Cinnamon Brown Sugar Mocha",
+            beans: "宏都拉斯蜜處理（中焙）",
+            caffeine: "95 mg（舒緩放鬆）",
+            acidity: 2,
+            bitterness: 2,
+            body: 4,
+            reason: "微量肉桂與黑糖香氣能有效降低壓力緊繃感，保留咖啡醇香卻完全不苦澀。",
+            defaults: { balance: 45, body: 80, temp: 80, isMilk: true }
+          }
+        ]
+      },
+      decaf: {
+        inputText: "現在已經下午四點半了，好想喝咖啡但晚上怕睡不著，希望有豐富香氣但低咖啡因。",
+        summary: "目標狀態【午後無負擔】｜風味偏好：瑞士水洗低因豆、麥芽甜感與花果香、零失眠風險",
+        tags: ["咖啡因：極低 (<8mg)", "瑞士水洗低因處理"],
+        proposals: [
+          {
+            id: "decaf-flatwhite",
+            badge: "AI 首選推薦｜零失眠首選",
+            name: "低因甘蔗處理澳白咖啡",
+            english: "Sugarcane Decaf Flat White",
+            beans: "哥倫比亞甘蔗低因處理（中焙）",
+            caffeine: "6 mg（安心好眠）",
+            acidity: 2,
+            bitterness: 2,
+            body: 4,
+            reason: "採用天然甘蔗乙酸乙酯去除 99.9% 咖啡因，完整保留紅糖與烤杏仁香氣，傍晚飲用也完全不影響睡眠。",
+            defaults: { balance: 38, body: 70, temp: 65, isMilk: true }
+          },
+          {
+            id: "decaf-tea-coffee",
+            badge: "輕盈花香｜午後小憩",
+            name: "低因白桃烏龍冷萃特調",
+            english: "Decaf White Peach Cold Brew",
+            beans: "瑞士水洗低因綜合豆（淺中焙）",
+            caffeine: "5 mg（極致輕盈）",
+            acidity: 3,
+            bitterness: 1,
+            body: 2,
+            reason: "低溫慢速萃取鎖住清甜果香，口感如高山烏龍般滑順回甘，適合午後轉換心情。",
+            defaults: { balance: 28, body: 35, temp: 20, isMilk: false }
+          }
+        ]
+      },
+      refresh: {
+        inputText: "早上剛起床腦袋還有點鈍鈍的，想要一杯果酸明亮、喝起來乾淨俐落的單品咖啡！",
+        summary: "目標狀態【早晨感官喚醒】｜風味偏好：柑橘莓果明亮酸質、茶感乾淨尾韻、高芳香分子",
+        tags: ["咖啡因：標準 (125mg)", "建議水溫：93°C 釋放花果香"],
+        proposals: [
+          {
+            id: "kenya-pour",
+            badge: "AI 首選推薦｜明亮喚醒",
+            name: "肯亞 AA 黑醋栗手沖黑咖啡",
+            english: "Kenya AA Blackcurrant Pour-Over",
+            beans: "肯亞涅里水洗 AA（淺焙）",
+            caffeine: "125 mg（清爽喚醒）",
+            acidity: 5,
+            bitterness: 1,
+            body: 2,
+            reason: "以 93°C 高溫萃取釋放豐富莓果與葡萄柚香氣，酸質活潑立體，瞬間喚醒早晨味蕾。",
+            defaults: { balance: 20, body: 25, temp: 60, isMilk: false }
+          },
+          {
+            id: "sicilian-sparkle",
+            badge: "酸甜氣泡｜活力滿點",
+            name: "西西里青檸冷萃美式",
+            english: "Sicilian Lime Tonic Espresso",
+            beans: "衣索比亞古吉水洗（淺中焙）",
+            caffeine: "115 mg（沁涼提神）",
+            acidity: 4,
+            bitterness: 2,
+            body: 2,
+            reason: "現榨青檸皮精油結合花香濃縮咖啡，酸甜平衡且極具層次感。",
+            defaults: { balance: 22, body: 30, temp: 10, isMilk: false }
+          }
+        ]
+      }
+    };
+
+    // Application State
+    let state = {
+      currentContextKey: 'focus',
+      selectedProposalIndex: 0,
+      systemMode: 'hardware', // 'hardware' or 'pourover'
+      pourOverVolume: 225,
+      isBrewing: false,
+      brewCompleted: false,
+      feedbackCount: 1,
+      learningStats: {
+        acidity: 42,
+        bitterness: 58,
+        body: 75,
+        understanding: 78
+      }
+    };
+
+    let brewInterval = null;
+    let pourOverInterval = null;
+
+    // Initialize UI on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderProposals();
+      selectProposal(0, false);
+    });
+
+    // Helper: Toast Notification
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgColors = {
+        info: 'bg-espresso-800 text-oat-50 border-caramel-500',
+        success: 'bg-sage-600 text-white border-emerald-300',
+        warn: 'bg-caramel-600 text-white border-amber-200'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border-l-4 shadow-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 animate-enter ${bgColors[type] || bgColors.info}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Modal Toggle
+    function toggleModal(show) {
+      const modal = document.getElementById('info-modal');
+      if (show) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    // Switch Hardware vs No-Hardware Mode
+    function setSystemMode(mode) {
+      state.systemMode = mode;
+      const btnHw = document.getElementById('btn-mode-hardware');
+      const btnPo = document.getElementById('btn-mode-pourover');
+      const panelHw = document.getElementById('panel-hardware');
+      const panelPo = document.getElementById('panel-pourover');
+
+      if (mode === 'hardware') {
+        btnHw.className = "flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-espresso-800 text-oat-50 shadow-sm";
+        btnPo.className = "flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-espresso-700 hover:text-espresso-900 transition-all";
+        panelHw.classList.remove('hidden');
+        panelHw.classList.add('flex');
+        panelPo.classList.add('hidden');
+        panelPo.classList.remove('flex');
+        showToast("已切換至【硬體連動模式】：串接 NULO-X1 智慧咖啡機觸控狀態環");
+      } else {
+        btnPo.className = "flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-sage-600 text-white shadow-sm";
+        btnHw.className = "flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-espresso-700 hover:text-espresso-900 transition-all";
+        panelPo.classList.remove('hidden');
+        panelPo.classList.add('flex');
+        panelHw.classList.add('hidden');
+        panelHw.classList.remove('flex');
+        updatePourOverCalculator();
+        showToast("已切換至【無硬體模式】：啟動居家 V60 手沖教學與粉水比引導");
+      }
+    }
+
+    // Step 1: Select Preset Context
+    function selectPresetContext(key) {
+      state.currentContextKey = key;
+      const data = CONTEXT_DATABASE[key];
+      document.getElementById('context-input').value = data.inputText;
+
+      // Update Tag Active Styles
+      document.querySelectorAll('.context-tag').forEach(btn => {
+        btn.classList.remove('border-caramel-500', 'bg-caramel-500/10');
+        btn.classList.add('border-espresso-800/10', 'bg-oat-100/70');
+      });
+      const activeBtn = document.getElementById(`tag-${key}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('border-espresso-800/10', 'bg-oat-100/70');
+        activeBtn.classList.add('border-caramel-500', 'bg-caramel-500/10');
+      }
+
+      analyzeIntent();
+    }
+
+    // Step 1: Simulate Voice Input
+    function simulateVoiceInput() {
+      const btn = document.getElementById('btn-voice');
+      const label = document.getElementById('voice-label');
+      const waves = document.getElementById('voice-waves');
+      const input = document.getElementById('context-input');
+
+      btn.classList.add('border-caramel-500', 'bg-caramel-500/15');
+      label.textContent = "聆聽中...";
+      waves.classList.remove('hidden');
+      waves.classList.add('flex');
+
+      const voiceSamples = [
+        { key: 'relax', text: "「語音辨識」：今天報告忙到現在好累，幫我做一杯暖暖的、有榛果燕麥香氣的拿鐵。" },
+        { key: 'decaf', text: "「語音辨識」：已經傍晚了怕晚上失眠，但還是想喝一杯有咖啡香的熱飲。" },
+        { key: 'refresh', text: "「語音辨識」：剛起床想喝一杯果酸明亮、喝起來很清爽的手沖黑咖啡。" },
+        { key: 'focus', text: "「語音辨識」：今晚要趕期末專題，幫我調一杯濃郁提神但不要太苦的拿鐵。" }
+      ];
+      // Cycle to next sample different from current
+      const nextSample = voiceSamples.find(s => s.key !== state.currentContextKey) || voiceSamples[0];
+
+      setTimeout(() => {
+        btn.classList.remove('border-caramel-500', 'bg-caramel-500/15');
+        label.textContent = "模擬語音";
+        waves.classList.add('hidden');
+        waves.classList.remove('flex');
+
+        selectPresetContext(nextSample.key);
+        input.value = nextSample.text;
+        showToast("語音辨識完成！已自動解析您的情境與風味意圖", "success");
+      }, 1300);
+    }
+
+    // Step 1 -> Step 2: Analyze Intent & Render Proposals
+    function analyzeIntent() {
+      const rawText = document.getElementById('context-input').value.trim();
+      // Simple keyword detection if user typed custom text
+      if (rawText.includes("失眠") || rawText.includes("低因") || rawText.includes("晚上") || rawText.includes("傍晚")) {
+        state.currentContextKey = 'decaf';
+      } else if (rawText.includes("壓力") || rawText.includes("療癒") || rawText.includes("累") || rawText.includes("暖")) {
+        state.currentContextKey = 'relax';
+      } else if (rawText.includes("酸") || rawText.includes("果香") || rawText.includes("清爽") || rawText.includes("早晨")) {
+        state.currentContextKey = 'refresh';
+      } else if (rawText.includes("專注") || rawText.includes("報告") || rawText.includes("熬夜") || rawText.includes("濃")) {
+        state.currentContextKey = 'focus';
+      }
+
+      const data = CONTEXT_DATABASE[state.currentContextKey];
+      document.getElementById('intent-summary-text').textContent = data.summary;
+      document.getElementById('intent-tags').innerHTML = data.tags.map((t, i) =>
+        `<span class="px-2.5 py-1 rounded-lg bg-white border border-espresso-800/15 text-xs font-semibold ${i === 1 ? 'text-sage-600' : 'text-espresso-800'}">${t}</span>`
+      ).join('');
+
+      renderProposals();
+      selectProposal(0, false);
+
+      // Highlight Step 2 in Stepper
+      document.getElementById('nav-step-2').classList.add('font-bold', 'text-caramel-600');
+    }
+
+    // Helper: Render Star Rating
+    function renderStars(count) {
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        html += `<span class="${i <= count ? 'text-caramel-500' : 'text-oat-300'}">★</span>`;
+      }
+      return html;
+    }
+
+    // Render Step 2 Dual Proposal Cards
+    function renderProposals() {
+      const data = CONTEXT_DATABASE[state.currentContextKey];
+      const grid = document.getElementById('proposals-grid');
+
+      grid.innerHTML = data.proposals.map((p, idx) => {
+        const isSelected = idx === state.selectedProposalIndex;
+        return `
+          <div onclick="selectProposal(${idx}, true)"
+            class="cursor-pointer rounded-3xl p-5 border-2 transition-all flex flex-col justify-between ${
+              isSelected
+                ? 'bg-white border-caramel-500 shadow-lg ring-2 ring-caramel-500/20'
+                : 'bg-oat-100/70 border-espresso-800/15 hover:border-caramel-400 hover:bg-white'
+            }">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold px-3 py-1 rounded-full ${
+                  idx === 0 ? 'bg-caramel-500 text-white' : 'bg-espresso-800 text-oat-50'
+                }">${p.badge}</span>
+                <span class="text-xs font-semibold text-espresso-700">${p.caffeine}</span>
+              </div>
+
+              <h3 class="text-lg sm:text-xl font-bold text-espresso-900 mt-1">${p.name}</h3>
+              <p class="text-xs font-medium text-caramel-600">${p.english}</p>
+              <p class="text-xs text-espresso-700 mt-1.5 bg-oat-100 px-2.5 py-1 rounded-lg inline-block border border-espresso-800/10">
+                豆種配方：${p.beans}
+              </p>
+
+              <!-- Flavor Star Ratings -->
+              <div class="grid grid-cols-3 gap-2 my-4 p-3 rounded-2xl bg-oat-50 border border-espresso-800/10 text-center text-xs">
+                <div>
+                  <div class="text-espresso-700 font-medium">明亮酸度</div>
+                  <div class="text-sm mt-0.5 tracking-wider">${renderStars(p.acidity)}</div>
+                </div>
+                <div class="border-x border-espresso-800/10">
+                  <div class="text-espresso-700 font-medium">烘焙苦韻</div>
+                  <div class="text-sm mt-0.5 tracking-wider">${renderStars(p.bitterness)}</div>
+                </div>
+                <div>
+                  <div class="text-espresso-700 font-medium">滑順醇厚</div>
+                  <div class="text-sm mt-0.5 tracking-wider">${renderStars(p.body)}</div>
+                </div>
+              </div>
+
+              <p class="text-xs sm:text-sm text-espresso-800 leading-relaxed">
+                <strong class="text-espresso-900">AI 推薦理由：</strong>${p.reason}
+              </p>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-espresso-800/10 flex items-center justify-between">
+              <span class="text-xs font-bold ${isSelected ? 'text-caramel-600' : 'text-espresso-700'}">
+                ${isSelected ? '● 目前已載入至下方微調工作台' : '○ 點擊切換為此風味提案'}
+              </span>
+              <span class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${
+                isSelected ? 'bg-caramel-500 text-white' : 'bg-espresso-800 text-oat-50'
+              }">
+                ${isSelected ? '微調中' : '選擇此提案'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Select Proposal & Sync Sliders
+    function selectProposal(index, notify = true) {
+      state.selectedProposalIndex = index;
+      const proposal = CONTEXT_DATABASE[state.currentContextKey].proposals[index];
+
+      document.getElementById('active-drink-title').textContent = proposal.name;
+      document.getElementById('slider-balance').value = proposal.defaults.balance;
+      document.getElementById('slider-body').value = proposal.defaults.body;
+      document.getElementById('slider-temp').value = proposal.defaults.temp;
+
+      renderProposals();
+      updateBrewParameters();
+      document.getElementById('nav-step-3').classList.add('font-bold', 'text-caramel-600');
+
+      if (notify) {
+        showToast(`已載入「${proposal.name}」參數至協同微調區`);
+      }
+    }
+
+    function resetSlidersToProposal() {
+      selectProposal(state.selectedProposalIndex, false);
+      showToast("已還原為 AI 原始建議參數");
+    }
+
+    // Step 3: Real-Time Calculation of Physical Extraction Parameters
+    function updateBrewParameters() {
+      const balance = parseInt(document.getElementById('slider-balance').value, 10); // 10 (acid) -> 90 (bitter)
+      const body = parseInt(document.getElementById('slider-body').value, 10);       // 10 (light) -> 100 (creamy)
+      const tempPref = parseInt(document.getElementById('slider-temp').value, 10);   // 0 (iced) -> 100 (hot)
+      const proposal = CONTEXT_DATABASE[state.currentContextKey].proposals[state.selectedProposalIndex];
+
+      // Update Human-Readable Labels on Sliders
+      let balanceText = `均衡微甘 (${balance}%)`;
+      if (balance < 32) balanceText = `明亮果酸 (${balance}%)`;
+      else if (balance > 62) balanceText = `濃厚焦苦 (${balance}%)`;
+      document.getElementById('label-balance').textContent = balanceText;
+
+      let bodyText = `絲絨醇厚 (${body}%)`;
+      if (body < 40) bodyText = `乾淨茶感 (${body}%)`;
+      else if (body > 80) bodyText = `極致濃郁 (${body}%)`;
+      document.getElementById('label-body').textContent = bodyText;
+
+      let tempText = `溫熱暖胃 (${tempPref}%)`;
+      if (tempPref < 30) tempText = `冰涼爽口 (${tempPref}%)`;
+      else if (tempPref > 80) tempText = `滾燙熱飲 (${tempPref}%)`;
+      document.getElementById('label-temp-pref').textContent = tempText;
+
+      // Calculate Physical Extraction Water Temp (88.0°C - 94.5°C)
+      // Higher acidity needs slightly higher extraction temp; higher bitterness needs lower temp to suppress tannins
+      const calcTemp = (93.5 - (balance - 20) * 0.055).toFixed(1);
+      document.getElementById('param-temp').textContent = `${calcTemp}°C`;
+      document.getElementById('param-temp-note').textContent = balance > 55 ? "低溫抑苦萃取" : "高溫釋放花果香";
+
+      // Calculate Brew Ratio (1:12.0 to 1:16.5)
+      const calcRatio = (16.5 - (body / 100) * 4.2).toFixed(1);
+      document.getElementById('param-ratio').textContent = `1 : ${calcRatio}`;
+
+      // Calculate Espresso Yield & Drink Composition
+      const yieldMl = Math.round(32 + ((100 - body) / 100) * 28);
+      document.getElementById('param-yield').textContent = `${yieldMl} ml`;
+
+      if (proposal.defaults.isMilk || body >= 55) {
+        const milkMode = tempPref < 30 ? "冰鮮奶" : "熱鮮奶";
+        const milkMl = Math.round(140 + (body / 100) * 60);
+        document.getElementById('param-drink-type').textContent = `+ ${milkMl}ml ${milkMode}`;
+        document.getElementById('param-foam').textContent = `${body} %`;
+        document.getElementById('param-foam-note').textContent = tempPref < 30 ? "綿密冷奶蓋" : "微米絲絨奶泡";
+      } else {
+        const waterMode = tempPref < 30 ? "冰塊純水" : "熱純水";
+        const waterMl = Math.round(150 + ((100 - body) / 100) * 50);
+        document.getElementById('param-drink-type').textContent = `+ ${waterMl}ml ${waterMode}`;
+        document.getElementById('param-foam').textContent = `0 %`;
+        document.getElementById('param-foam-note').textContent = "純粹黑咖啡模式";
+      }
+
+      // Also sync Pour-Over Calculator if in No-Hardware Mode
+      updatePourOverCalculator();
+    }
+
+    // Mode A: Hardware Machine Ring Brewing Simulation
+    function startHardwareBrewing() {
+      if (state.isBrewing) return;
+      state.isBrewing = true;
+
+      const btn = document.getElementById('btn-start-brew');
+      const svg = document.getElementById('machine-ring-svg');
+      const circle = document.getElementById('ring-progress-circle');
+      const badge = document.getElementById('ring-stage-badge');
+      const percentEl = document.getElementById('ring-percent');
+      const descEl = document.getElementById('ring-status-desc');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+      btn.innerHTML = `<span>正在同步參數並自動出杯中...</span>`;
+      svg.classList.add('ring-active');
+
+      const totalCircumference = 465;
+      let progress = 0;
+
+      // Reset stage pills
+      [1, 2, 3, 4].forEach(n => {
+        const pill = document.getElementById(`stage-pill-${n}`);
+        pill.className = "py-1.5 px-1 rounded-lg bg-white/5 text-oat-300 border border-white/10";
+      });
+
+      clearInterval(brewInterval);
+      brewInterval = setInterval(() => {
+        progress += 2;
+        if (progress > 100) progress = 100;
+
+        const offset = totalCircumference - (progress / 100) * totalCircumference;
+        circle.style.strokeDashoffset = offset;
+        percentEl.textContent = `${progress}%`;
+
+        if (progress <= 25) {
+          badge.textContent = "STAGE 1｜PRE-HEATING";
+          descEl.textContent = `鍋爐精準控溫至 ${document.getElementById('param-temp').textContent}`;
+          document.getElementById('stage-pill-1').className = "py-1.5 px-1 rounded-lg bg-caramel-500 text-espresso-900 font-bold";
+        } else if (progress <= 50) {
+          badge.textContent = "STAGE 2｜PRE-INFUSION";
+          descEl.textContent = "低壓溫和浸潤咖啡粉餅，釋放芳香酯類";
+          document.getElementById('stage-pill-2').className = "py-1.5 px-1 rounded-lg bg-caramel-500 text-espresso-900 font-bold";
+        } else if (progress <= 80) {
+          badge.textContent = "STAGE 3｜EXTRACTION";
+          descEl.textContent = `黃金比例 ${document.getElementById('param-ratio').textContent} 穩定萃取中`;
+          document.getElementById('stage-pill-3').className = "py-1.5 px-1 rounded-lg bg-caramel-500 text-espresso-900 font-bold";
+        } else if (progress < 100) {
+          badge.textContent = "STAGE 4｜FINISHING";
+          descEl.textContent = "注入綿密奶泡並完成風味融合";
+          document.getElementById('stage-pill-4').className = "py-1.5 px-1 rounded-lg bg-caramel-500 text-espresso-900 font-bold";
+        } else {
+          clearInterval(brewInterval);
+          state.isBrewing = false;
+          svg.classList.remove('ring-active');
+          circle.style.stroke = "#6B8E78";
+          badge.textContent = "COMPLETED｜出杯完成";
+          badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 mb-1";
+          percentEl.textContent = "DONE";
+          descEl.textContent = "請享用您的專屬風味咖啡！";
+
+          btn.disabled = false;
+          btn.classList.remove('opacity-60', 'cursor-not-allowed');
+          btn.innerHTML = `<span>再次沖煮此配方</span>`;
+
+          // Reset stroke color after 2 seconds for next brew
+          setTimeout(() => { circle.style.stroke = "#D9822B"; }, 2500);
+
+          unlockTasteFeedback();
+          showToast("☕ 出杯完成！已解鎖下方「步驟 4：味蕾學習回饋」", "success");
+        }
+      }, 90);
+    }
+
+    // Mode B: Pour-Over Calculator & Timer
+    function setPourOverVolume(vol) {
+      state.pourOverVolume = vol;
+      document.querySelectorAll('.vol-btn').forEach(btn => {
+        if (btn.textContent.includes(String(vol))) {
+          btn.className = "vol-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-espresso-800 text-white";
+        } else {
+          btn.className = "vol-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-espresso-800 border border-espresso-800/15";
+        }
+      });
+      updatePourOverCalculator();
+    }
+
+    function updatePourOverCalculator() {
+      const ratioStr = document.getElementById('param-ratio').textContent.replace('1 : ', '');
+      const ratioNum = parseFloat(ratioStr) || 14.5;
+      const beansGram = (state.pourOverVolume / ratioNum).toFixed(1);
+
+      document.getElementById('po-beans').textContent = `${beansGram} g`;
+      document.getElementById('po-temp').textContent = document.getElementById('param-temp').textContent;
+      document.getElementById('po-target-2').textContent = `目標 ${Math.round(state.pourOverVolume * 0.62)}ml`;
+      document.getElementById('po-target-3').textContent = `目標 ${state.pourOverVolume}ml`;
+    }
+
+    function startPourOverTimer() {
+      if (pourOverInterval) clearInterval(pourOverInterval);
+      const btn = document.getElementById('btn-start-pourover');
+      const display = document.getElementById('po-timer-display');
+      const s1 = document.getElementById('po-step-1');
+      const s2 = document.getElementById('po-step-2');
+      const s3 = document.getElementById('po-step-3');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      let sec = 0;
+
+      pourOverInterval = setInterval(() => {
+        sec++;
+        display.textContent = `00:${sec < 10 ? '0' + sec : sec}`;
+
+        [s1, s2, s3].forEach(el => el.classList.remove('bg-sage-500/15', 'border-sage-500', 'font-bold'));
+
+        if (sec <= 5) {
+          s1.classList.add('bg-sage-500/15', 'border-sage-500', 'font-bold');
+        } else if (sec <= 10) {
+          s2.classList.add('bg-sage-500/15', 'border-sage-500', 'font-bold');
+        } else if (sec < 15) {
+          s3.classList.add('bg-sage-500/15', 'border-sage-500', 'font-bold');
+        } else {
+          clearInterval(pourOverInterval);
+          btn.disabled = false;
+          btn.classList.remove('opacity-60');
+          btn.textContent = "重新開始手沖計時";
+          unlockTasteFeedback();
+          showToast("手沖萃取完成！已解鎖下方「步驟 4：味蕾學習回饋」", "success");
+        }
+      }, 350); // Accelerated demo speed (~5.2 seconds total)
+    }
+
+    // Step 4: Unlock & Process Taste Feedback
+    function unlockTasteFeedback() {
+      state.brewCompleted = true;
+      const wrapper = document.getElementById('feedback-buttons-wrapper');
+      const badge = document.getElementById('feedback-lock-badge');
+
+      wrapper.classList.remove('opacity-60', 'pointer-events-none');
+      badge.className = "inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-sage-500/20 text-sage-600 border border-sage-500/30";
+      badge.innerHTML = `<span>🔓 已解鎖｜請點擊下方回饋完成風味共創學習</span>`;
+      document.getElementById('nav-step-4').classList.add('font-bold', 'text-caramel-600');
+    }
+
+    function submitTasteFeedback(type) {
+      state.feedbackCount++;
+      const s = state.learningStats;
+      let logMsg = "";
+
+      if (type === 'sour') {
+        s.acidity = Math.max(10, s.acidity - 8);
+        s.bitterness = Math.min(90, s.bitterness + 5);
+        s.understanding = Math.min(99, s.understanding + 6);
+        logMsg = "已記錄【太酸了】：系統下次將自動調高萃取水溫 +1.5°C，並降低高酸度豆種推薦權重。";
+      } else if (type === 'bitter') {
+        s.bitterness = Math.max(10, s.bitterness - 9);
+        s.body = Math.min(95, s.body + 6);
+        s.understanding = Math.min(99, s.understanding + 6);
+        logMsg = "已記錄【太苦了】：系統下次將降低萃取水溫 -1.5°C、縮短萃取時間並提高綿密奶泡比例。";
+      } else {
+        s.understanding = Math.min(99, s.understanding + 9);
+        logMsg = "已記錄【剛剛好】：已將本次水溫與粉水比鎖定為您的黃金標準參數！AI 懂你指數大幅提升。";
+      }
+
+      // Update UI Charts
+      document.getElementById('feedback-count').textContent = state.feedbackCount;
+      document.getElementById('ai-understanding-score').textContent = `${s.understanding}%`;
+
+      document.getElementById('stat-acid-val').textContent = `${s.acidity}%`;
+      document.getElementById('stat-acid-bar').style.width = `${s.acidity}%`;
+
+      document.getElementById('stat-bitter-val').textContent = `${s.bitterness}%`;
+      document.getElementById('stat-bitter-bar').style.width = `${s.bitterness}%`;
+
+      document.getElementById('stat-body-val').textContent = `${s.body}%`;
+      document.getElementById('stat-body-bar').style.width = `${s.body}%`;
+
+      document.getElementById('learning-log-text').textContent = logMsg;
+      showToast(`🧠 味蕾模型已更新！AI 懂你指數提升至 ${s.understanding}%`, "success");
+    }
+  </script>
+</body>
+</html>
